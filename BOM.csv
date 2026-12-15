@@ -1,14 +1,15 @@
 Item,Ref,Part Number / Specification,Description (EN),설명 (KO),Qty,Package / Notes,구매처 (KR),비고
-1,J1,Molex 501645-1820,iGrid 2.00mm vertical PCB header 18 circuits (dual row),Q4 하네스 측 PCB 수 헤더 18핀,1,Through-hole; mates with 501646-1800 housing,아이씨뱅큐 P006118788,하네스 암 하우징이 보드에 직접 꽂힘
+1,J1,Molex 501645-1820,iGrid 2.00mm vertical PCB header 18 circuits (dual row),Q4 하네스 측 PCB 수 헤더 18핀,1,Through-hole; mates with 501646-1800 housing,아이씨뱅큐 P006118788,"하네스 암 하우징이 보드에 직접 꽂힘; 도면이 wire side 기준이라 PCB 실장면은 좌우 반전 — Pin 1 확인"
 2,J2,Molex 501646-1800,iGrid 2.00mm receptacle housing 18 circuits,하네스 박스 측 피그테일 암 하우징 18핀,1,Pigtail via 26AWG wire 100-150mm,아이씨뱅큐 P006118781,보드에 세우지 말고 피그테일 권장
 3,-,Molex 501647-1100,iGrid 2.00mm female crimp terminal 22-26AWG,암 하우징용 압착 핀,30,Crimp 18 used + spares,아이씨뱅큐 P009404379,22-26AWG 낱개 포장; comma 도면은 501648-1000(26-28AWG 릴) 사용
-4,U1,PC817 (PC817X / PC817C),Phototransistor optocoupler 5kV isolation DIP-4 or SOP-4,포토커플러 (절연 5kV),2,DIP-4 or SOP-4; DIP-4 easier for hand soldering,-,1개 사용 + 예비
-5,R1,2kΩ 1/4W 1%,LED current limit resistor (about 6mA at 14V),1차측 전류제한 저항,1,Axial 1/4W,-,1.8kΩ로 낮추면 CTR 여유 증가
-6,R2,10kΩ 1/4W,IGN_12 pull-down resistor,2차측 IGN 풀다운 저항,1,Axial 1/4W,-,
-7,D1,1N4148,Reverse protection diode across optocoupler LED,역전압 보호 다이오드 (PC817 1차측 역병렬),1,DO-35 axial,-,역극성/서지 보호
-8,J3,2P screw terminal 5.08mm or JST-XH 2P,External 12V and chassis GND input terminal,외부 상시 12V / 차체 섀시 GND 단자,1,5.08mm screw terminal recommended for 20AWG,-,
-9,FH1,Inline fuse holder + 3A~5A blade fuse (ATO/ATC),Inline fuse on external 12V feed,인라인 퓨즈 홀더 + 3~5A 퓨즈,1,Place on J3 + wire,-,상시선 보호
-10,-,26AWG UL1007 hook-up wire (assorted colors),Pigtail wire for J2 housing,피그테일용 26AWG 전선 (6색),1,About 6 x 150mm,-,iGrid 단자 압착 규격 24-26AWG
-11,-,24AWG wire for external 12V / GND feed,Power lead wire,외부 전원 인출용 24AWG 전선,1,About 1-2m as needed,-,차량 인출 길이에 맞춤
-12,PCB,2-layer 1.6mm HASL bare board,Bare PCB (no assembly),베어 기판 (미조립),5,JLCPCB minimum order 5 pcs; about USD 2 + shipping,-,베어보드 + 수작업 납땜 권장
-13,-,Heat-shrink tube and cloth tape,Insulation for pigtail and fuse joints,열수축 튜브 · 천테이프,1,-,-,차량 장착 시 마감
+4,U1,PC817C (PC817X C rank),Phototransistor optocoupler 5kV isolation CTR 200-400% DIP-4 or SOP-4,포토커플러 (절연 5kV · 고CTR C등급),2,DIP-4 or SOP-4; DIP-4 easier for hand soldering,-,"1개 사용 + 예비; 일반 PC817(CTR 50%) 쓰지 말 것 — IGN 출력 포화 실패"
+5,R1,1.5kΩ 1/4W 1%,LED current limit resistor (about 8.5mA at 14V),1차측 전류제한 저항,1,Axial 1/4W,-,"1.5kΩ 확정(2kΩ는 저전압에서 IGN 출력 ~4.5V로 저하); 소비전력 14V에서 약 0.11W"
+6,R2,10kΩ 1/4W,IGN_12 pull-down resistor,2차측 IGN 풀다운 저항,1,Axial 1/4W,-,박스 게이트 분배(2kΩ)와 병렬로 약 1.67kΩ 부하
+7,D1,1N4148,Reverse protection diode across optocoupler LED,역전압 보호 다이오드 (PC817C 1차측 역병렬),1,DO-35 axial,-,역극성/서지 보호
+8,D2 (선택),SS34 (또는 5A급 쇼트키),Schottky diode 40V/3A in series with J3 +12V input,역전압 보호용 쇼트키 (J3 입력 직렬 · 선택),1,SMA (DO-214AC),-,"작업 실수·역결선 시 박스/comma 4 보호; 순방향 0.3-0.5V 강하, 2A 초과 예상 시 이상 다이오드(P-MOS) 검토"
+9,J3,2P screw terminal 5.08mm or JST-XH 2P,External 12V and chassis GND input terminal,외부 상시 12V / 차체 섀시 GND 단자,1,5.08mm screw terminal recommended for 20AWG,-,
+10,FH1,Inline fuse holder + 3A~5A blade fuse (ATO/ATC),Inline fuse on external 12V feed,인라인 퓨즈 홀더 + 3~5A 퓨즈,1,Place on J3 + wire,-,상시선 보호
+11,-,26AWG UL1007 hook-up wire (assorted colors),Pigtail wire for J2 housing,피그테일용 26AWG 전선 (6색),1,About 6 x 150mm,-,iGrid 단자 압착 규격 24-26AWG
+12,-,24AWG wire for external 12V / GND feed,Power lead wire,외부 전원 인출용 24AWG 전선,1,About 1-2m as needed,-,차량 인출 길이에 맞춤
+13,PCB,2-layer 1.6mm HASL bare board,Bare PCB (no assembly),베어 기판 (미조립),5,JLCPCB minimum order 5 pcs; about USD 2 + shipping,-,베어보드 + 수작업 납땜 권장
+14,-,Heat-shrink tube and cloth tape,Insulation for pigtail and fuse joints,열수축 튜브 · 천테이프,1,-,-,차량 장착 시 마감
