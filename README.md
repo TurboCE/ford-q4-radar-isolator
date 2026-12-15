@@ -1,11 +1,16 @@
 # Ford Q4 레이더 절연 인터포저 보드 (Radar GND Isolator)
 
 2025 Ford Explorer 6.5세대(TRON / SecOC)에 **comma 4 + Ford Q4 하네스 + 하네스 박스 v3**를 장착할 때,
-레이더 리턴(`C4242B Pin 2`, `RMF17`)이 OBD 섀시 GND와 직접 묶이는 문제를 없애기 위한 **18핀 인터포저 PCB** 설계 자료입니다.
+**① 후방 코너 레이더(BLIS) 전원 과부하**와 **② 레이더 리턴(`RMF17`) ↔ 차체 섀시 GND 직결(정비지침 위반)** 이라는 두 문제를
+동시에 없애기 위한 **18핀 인터포저 PCB** 설계 자료입니다.
 
 - 회로도: [`docs/schematic.png`](docs/schematic.png)
 - 18핀 전체 핀맵 · 연결표: [`docs/pinout.md`](docs/pinout.md)
 - 부품 리스트: [`BOM.csv`](BOM.csv)
+
+> **한 줄 요약** — Q4 하네스의 전원 4핀(`P1`·`P2`·`P14`·`P17`)은 차량 상시/ACC 전원이 아니라 **후방 코너 레이더(BLIS/SODR/SODL)의 전원·리턴**입니다.
+> 여기서 comma 4 전력을 끌어다 쓰면 ① 레이더 전원 과부하 보호가 트립되고, ② 레이더 리턴이 OBD 섀시 GND와 한 네트로 묶여 정비지침을 위반합니다.
+> 이 보드는 그 4핀을 18핀 구간에서 끊고(무손상), 순정 레이더 라인은 패스스루로 유지한 채 **포토커플러 5kV 절연**으로만 시동 신호를 넘깁니다.
 
 > **상태: 설계 · 문서 단계. 실물 미제작 / 실차 미검증.**
 > 회로는 comma 공개 도면(`Ford_Q4_Harness`, `car harness v3`)과 정비지침 기반으로 도출했지만, 실제 보드를 뜨고 차량에 물린 검증은 아직 없습니다.
@@ -13,19 +18,52 @@
 
 ---
 
-## 1. 문제
+## 1. 설계 배경 — 왜 이 보드가 필요한가
 
-1. **레이더 리턴과 섀시 GND의 직결**
-   Q4 하네스는 IPMA 커넥터 `C4242B`와 차량 하네스 사이에 끼어드는 Y 하네스이고, 가운데 18핀 커넥터(`Molex 501646-1800`)에서 레이더 측 전원·리턴과 CAN 라인을 하네스 박스로 넘깁니다.
-   하네스 박스 v3는 그 18핀의 `P1`·`P17`(GND)과 `P2`·`P13`·`P14`(IGN_12)를 **박스 내부에서 서로 묶습니다.**
-   결과적으로 레이더 리턴(`RMF17`)이 OBD-C 케이블의 섀시 GND와 직결됩니다.
-   정비지침상 레이더 리턴을 섀시 GND에 묶지 않아야 하므로(2026-12-16 사용자 확인) 이 구성은 그대로 쓰면 안 됩니다.
+Q4 하네스는 IPMA 커넥터 `C4242B`(검정 포트)와 차량 하네스 사이에 끼어드는 Y 하네스이고, 가운데 18핀 커넥터(`Molex 501646-1800`)에서
+차량↔IPMA 사이의 전원·CAN 라인을 끊어 하네스 박스로 넘깁니다.
+그 18핀 가운데 전원에 해당하는 4핀 — `P2`/`P14`(`IGN_12`), `P1`/`P17`(`GND`) — 이 **일반 차량 전원이 아니라 후방 코너 레이더의 전원·리턴**이라는 점이
+이 보드가 존재하는 이유입니다.
 
-2. **TRON 차량에는 IPMA 쪽 상시 12V가 없음**
-   6.5세대 IPMA 커넥터에는 시동 전원만 있고 상시 전원이 없어, 하네스 박스에 **외부 상시 12V**를 따로 공급해야 합니다.
-   (참고: comma의 `opendbc#4135`도 "TRON용 선택 하네스"를 문서 제안 단계로만 다루고 있고, 실물 제작·판매는 없습니다.)
+| 18핀 | IPMA `C4242B` | Ford 회로 | 실제 역할 |
+| --- | --- | --- | --- |
+| `P2` / `P14` | `Pin 11` | `CMF17` (VT-GN) | 후방 코너 레이더(ADAS RADAR RIGHT REAR CORNER) **+ 전원** |
+| `P1` / `P17` | `Pin 2` | `RMF17` (BU-GY) | 같은 레이더의 **리턴(−)** |
 
-## 2. 해결 방식
+`P2`/`P14`는 상시(B+)도 ACC도 아니고 **IPMA가 그 레이더 모듈에 공급하는 전원**이며, `P1`/`P17`은 그 모듈의 전용 리턴입니다.
+일반 차량 전원을 기대하고 이 라인에서 comma 4 전력을 끌어다 쓰면, 아래 두 가지가 한꺼번에 어긋납니다.
+
+### 1-1. 문제 A — 레이더 전원 과부하 → BLIS/레이더 오류
+
+- Ford는 TRON 차량의 **이 후방 코너 레이더(BLIS) 전원 라인에 과부하 보호(Overload protection)를 적용**해 두었습니다.
+  comma 4가 끌어가는 전류는 그 보호를 트립시키기에 충분해서, **Q4 하네스만으로 전원을 공급하면 레이더 전원이 차단되고 BLIS/레이더 오류·시스템 블랙아웃**이 발생합니다.
+- 이것이 TRON 차량에서 **Comma OBD Power(앞 OBD-II 12V)가 사실상 필수**가 된 직접적인 원인입니다. 커뮤니티 안내도 같은 취지입니다.
+  - `sunnypilot` `#ford` · AjzRide · 2026-12-01 — *"It does, but Q4 pulls power from the BLIS, and ford added overload protection to the TRON vehicles BLIS. The comma pulls enough power to trip the breaker."*
+  - `BluePilotDev` `#help-me` · AjzRide · 2026-12-06 — *"You must use the Comma Power (ODB2) adapter or hardwire power to the harness box (which is behind the rear seat). The TRON vehicles can't power the comma through the harness"*
+  - `BluePilotDev` `#off-topic` · Jacob · 2026-11-26 — *"FYI for those ordering a Comma with a Q4 harness for TRON Ford, it currently looks to be required to use Comma OBD Power or it will fault the radar."*
+- 즉 **레이더 전원 라인에서 comma 4 전력을 빼오는 한 이 오류는 구조적으로 남습니다.** OBD Power로 우회하면 전원 문제는 풀리지만, 그 순간 문제 B가 새로 생깁니다.
+
+### 1-2. 문제 B — 모듈 리턴과 섀시 접지의 직결 (포드 정비지침 위반)
+
+- 포드 배선 규격에서 **모듈 전용 리턴(`R…`, 예: `C4242B Pin 2` `RMF17`)과 차체 섀시 접지(`GD…`, 예: OBD-II `Pin 4`/`5`, IPMA `C4242A Pin 13` `GD351`)는 엄격히 분리**해야 하며,
+  두 계통을 직결하는 것은 **정비지침 위반**입니다(2026-12-16 사용자 확인).
+- 그런데 **기존 Q4 하네스 + Comma Power를 함께 꽂으면**, 하네스 박스(`v3`) 내부 PCB에서
+  18핀 `P1`/`P17`(`RMF17`)과 `COMMA POWER J2 Pin 3`(OBD 섀시 GND)가 **하나의 공통 `GND` 네트로 직결**됩니다.
+- 그 결과 레이더 모듈 리턴이 차체 섀시 GND와 같은 전위가 되면서 다음이 생깁니다.
+  - **그라운드 루프(Ground loop)** — 두 접지 계통 사이로 순환 전류가 흐름
+  - **기준 전위 오프셋(Voltage offset)** — 레이더가 보는 신호 기준점이 차체 전류에 따라 흔들림
+  - **리턴 전류 우회(Return current bypass)** — 레이더 리턴으로 돌아가야 할 전류가 섀시를 통해 우회
+  → 레이더/IPMA 오류, 관련 DTC, 모듈 부담(장기 신뢰성 저하)으로 이어질 수 있습니다.
+
+### 1-3. 문제 C — TRON 차량에는 IPMA 쪽 상시 12V가 없음
+
+6.5세대 IPMA 커넥터(`C4242A`~`G`)에는 시동 전원만 있고 상시 전원이 없어, 하네스 박스에 **외부 상시 12V**를 따로 공급해야 합니다.
+(참고: comma의 `opendbc#4135`도 "TRON용 선택 하네스"를 문서 제안 단계로만 다루고 있고, 실물 제작·판매는 없습니다.)
+
+세 문제는 모두 **18핀의 전원 4핀(`P1`·`P2`·`P14`·`P17`)** 에서 나옵니다.
+그래서 이 보드는 그 4핀을 하네스 박스로 넘기지 않고, 18핀 구간에서 끊는 것부터 시작합니다.
+
+## 2. 해결 — 무손상(Jack-by-Jack) + 완전 절연
 
 하네스 박스 앞단에 18핀 인터포저 보드를 끼워, 박스가 보는 전원 계통을 **차량 섀시 계통(외부 12V + 섀시 GND)** 으로 바꾸고,
 레이더 회로 쪽(`RMF17` 리턴 / `CMF17` 시동 +12V)은 **PC817 포토커플러로만** 연결합니다.
@@ -41,6 +79,21 @@
 
 - `J1` 전원 4핀(`P1`·`P2`·`P14`·`P17`)은 **`J2`로 절대 넘기지 않습니다.** 이 4핀을 끊는 것이 이 보드의 목적입니다.
 - 레이더 쪽과 박스 쪽은 PC817(절연 5kV)로만 이어지므로, 레이더 리턴은 차체 GND와 전기적으로 분리됩니다.
+
+### 2-1. 문제별로 무엇이 달라지는가
+
+| 문제 | 기존 Q4 + Comma Power | 이 보드 |
+| --- | --- | --- |
+| **A. BLIS 전원 과부하** | comma 4 전력을 레이더 전원 라인(`CMF17`)에서 끌어다 써 보호 트립 | 레이더 라인에서는 `PC817` 1차 LED 구동용 **약 6mA만** 소비(IGN 상태 감지용). comma 4·박스 주 전원은 외부 상시 12V에서 직접 공급 |
+| **B. 모듈 리턴 ↔ 섀시 GND 직결** | 박스 내부에서 `RMF17`과 OBD 섀시 GND가 공통 `GND` 네트 | `CMF17`/`RMF17`은 보드 내부 `P2↔P14` / `P1↔P17` **패스스루로만 유지**, 2차측(섀시 계통)과는 `PC817` **5kV 절연**으로만 연결 |
+| **C. TRON 상시 12V 없음** | Comma Power(OBD-II)에 의존 | `J3` **외부 상시 12V(퓨즈 3~5A) + 차체 섀시 GND** 직결로 박스·comma 4 전원 공급 |
+| **순정 배선 손상** | `C4242A` 10AWG 등 탭·절단 필요 | **절단·태핑 없음** — 18핀 구간에 끼우기만 하는 **Jack-by-Jack** |
+
+### 2-2. 설계 3원칙
+
+1. **무손상** — 순정 배선(특히 `C4242A Pin 1` `CBA70` 10AWG)을 자르거나 탭하지 않고, 18핀 커넥터 구간에 끼우기만 합니다. 원복은 보드만 빼면 끝납니다.
+2. **레이더 회로에 부담을 주지 않음** — 레이더 전원에서 빌리는 전류는 LED 6mA뿐이라 BLIS 과부하 보호를 건드리지 않습니다.
+3. **완전 절연** — 레이더 리턴(`RMF17`)과 차체 섀시 `GND`는 보드 위에서 만나지 않습니다. 유일한 연결이 5kV 포토커플러입니다.
 
 ## 3. 동작 원리와 전기적 포인트
 
@@ -127,6 +180,7 @@
 ## 8. 한계 · 면책
 
 - **실물 미제작·실차 미검증** 설계입니다. 특히 `P13` 처리와 하네스 실물 핀 배치는 멀티미터로 확인해야 합니다.
+- **레이더 과부하 보호가 해소되는지는 실차에서 확인해야 합니다.** 이 보드는 레이더 전원 라인에서 6mA만 빌리도록 설계했지만, Ford의 보호 회로 임계값은 공개 자료가 없어 실측 전에는 단정할 수 없습니다.
 - 2025 Explorer 6.5세대(TRON) 지원은 아직 실험 단계입니다(`bluepilot` `bp-7.1-tron` 계열, 2025 익스플로러 실차 성공 보고 없음, 2026-12-16 기준).
 - 사제 장치로 인한 고장은 해당 계통 보증에서 제외될 수 있습니다. 센터 입고 전에는 Q4 하네스를 **완전 원복**하세요.
 - 이 보드는 레이더 리턴 절연과 외부 전원 공급만 담당합니다. CAN 게이트웨이/TRON 암호화, 조향 제어 검증은 별개 문제입니다.
@@ -136,9 +190,17 @@
 comma.ai 공식 저장소 `commaai/hardware`(master)의 **하네스 v3** 도면이 이 설계의 기준 도면입니다(2026-12-16 링크 확인).
 
 - **Ford Q4 하네스 공식 도면 (최신 v3)** — [`harness/v3/Ford_Q4_Harness.pdf`](https://github.com/commaai/hardware/blob/master/harness/v3/Ford_Q4_Harness.pdf)
-  가운데 18핀 `Molex 501646-1800`, 압착 핀 `501648-1000`. §2의 12가닥 + 루프백 2핀 배선과 §4 핀맵의 근거입니다.
+  가운데 18핀 `Molex 501646-1800`, 압착 핀 `501648-1000`. `docs/pinout.md` §2의 12가닥 + 루프백 2핀 배선과 §4 핀맵의 근거입니다.
 - **Comma 하네스 박스 공식 회로도 (최신 v3)** — [`harness/v3/Harness_Box.pdf`](https://github.com/commaai/hardware/blob/master/harness/v3/Harness_Box.pdf)
-  하네스 커넥터 `Molex 501876-1840` 핀 표기(P1~P18), SS릴레이(`DG419LEDY`) · 120Ω 종단 · IGN 감지 회로(`R4`/`R5` 분배 + `DMN3200U-7`) · `IGN_12 → D1 → VIN` 다이오드의 근거입니다.
+  하네스 커넥터 `Molex 501876-1840` 핀 표기(P1~P18), SS릴레이(`DG419LEDY`) · 120Ω 종단 · IGN 감지 회로(`R4`/`R5` 분배 + `DMN3200U-7`) · `IGN_12 → D1 → VIN` 다이오드,
+  그리고 18핀 `P1`/`P17`(`GND`)과 `COMMA POWER J2 Pin 3`(`GND`)가 공통 `GND` 네트로 묶이는 근거입니다.
 - [`commaai/hardware` `harness/v3` 디렉터리](https://github.com/commaai/hardware/tree/master/harness/v3) — 위 두 도면을 포함한 v3 전체 하네스 도면 목록
 - [`commaai/opendbc#4135`](https://github.com/commaai/opendbc/pull/4135) — "Ford: document an optional TRON harness for camera power" (Design proposal only)
 - Ford 정비지침 `C4242B`(IPMA 검정 포트) / `C4242A`(전원·GND) 핀 배치
+  - `C4242B Pin 11` `CMF17` = 후방 코너 레이더 `+`, `Pin 2` `RMF17` = 후방 코너 레이더 `−`
+  - `C4242A Pin 1` `CBA70`(10AWG, 퓨즈 70 20A) = 시동 전원, `Pin 13` `GD351` = 차체 섀시 접지
+- 커뮤니티 근거(Discord 읽기 전용 확인, 메시지 게시일 기준)
+  - `sunnypilot` `#ford` · 2026-12-01 — BLIS 전원 과부하 보호 트립으로 Comma OBD Power 필수(AjzRide)
+  - `BluePilotDev` `#help-me` · 2026-12-06 — TRON은 하네스로 comma 전원 공급 불가(AjzRide)
+  - `BluePilotDev` `#off-topic` · 2026-11-26 — OBD Power 없으면 레이더 폴트(Jacob)
+  - `comma.ai community` `#ford` — 12-03 이후 레이더 GND ↔ 섀시 GND 분리 논의는 없음(이 보드는 커뮤니티 검증 밖의 접근입니다)
