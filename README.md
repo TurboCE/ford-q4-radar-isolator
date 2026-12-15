@@ -133,7 +133,12 @@
 
 ## 9. 참고 자료
 
-- comma `Ford_Q4_Harness` 도면 (Molex `501646-1800`, 18핀) — comma.ai 공개 도면
-- comma `car harness v3` 도면 (Molex `501876-1840`, SS릴레이 · 120Ω 종단 · IGN 감지 회로)
+comma.ai 공식 저장소 `commaai/hardware`(master)의 **하네스 v3** 도면이 이 설계의 기준 도면입니다(2026-12-16 링크 확인).
+
+- **Ford Q4 하네스 공식 도면 (최신 v3)** — [`harness/v3/Ford_Q4_Harness.pdf`](https://github.com/commaai/hardware/blob/master/harness/v3/Ford_Q4_Harness.pdf)
+  가운데 18핀 `Molex 501646-1800`, 압착 핀 `501648-1000`. §2의 12가닥 + 루프백 2핀 배선과 §4 핀맵의 근거입니다.
+- **Comma 하네스 박스 공식 회로도 (최신 v3)** — [`harness/v3/Harness_Box.pdf`](https://github.com/commaai/hardware/blob/master/harness/v3/Harness_Box.pdf)
+  하네스 커넥터 `Molex 501876-1840` 핀 표기(P1~P18), SS릴레이(`DG419LEDY`) · 120Ω 종단 · IGN 감지 회로(`R4`/`R5` 분배 + `DMN3200U-7`) · `IGN_12 → D1 → VIN` 다이오드의 근거입니다.
+- [`commaai/hardware` `harness/v3` 디렉터리](https://github.com/commaai/hardware/tree/master/harness/v3) — 위 두 도면을 포함한 v3 전체 하네스 도면 목록
 - [`commaai/opendbc#4135`](https://github.com/commaai/opendbc/pull/4135) — "Ford: document an optional TRON harness for camera power" (Design proposal only)
 - Ford 정비지침 `C4242B`(IPMA 검정 포트) / `C4242A`(전원·GND) 핀 배치

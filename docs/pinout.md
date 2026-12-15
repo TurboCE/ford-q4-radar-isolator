@@ -1,8 +1,11 @@
 # 18핀 핀맵 · 인터포저 연결표
 
-기준 도면
-- comma `Ford_Q4_Harness` (가운데 18핀 `Molex 501646-1800`, 압착 핀 `501648-1000`)
-- comma `car harness v3` (하네스 커넥터 `Molex 501876-1840` 핀 표기 및 내부 회로)
+기준 도면 (comma.ai 공식 `commaai/hardware` master · **하네스 v3**)
+- **Ford Q4 하네스 공식 도면 (최신 v3)** — [Ford_Q4_Harness.pdf](https://github.com/commaai/hardware/blob/master/harness/v3/Ford_Q4_Harness.pdf)
+  가운데 18핀 `Molex 501646-1800`, 압착 핀 `501648-1000`.
+- **Comma 하네스 박스 공식 회로도 (최신 v3)** — [Harness_Box.pdf](https://github.com/commaai/hardware/blob/master/harness/v3/Harness_Box.pdf)
+  하네스 커넥터 `Molex 501876-1840` 핀 표기(P1~P18) 및 내부 회로.
+- [harness/v3 디렉터리 전체 도면](https://github.com/commaai/hardware/tree/master/harness/v3) · 링크 확인일 2026-12-16
 - Ford 정비지침 `C4242B`(IPMA 검정 포트) / `C4242A`(전원·GND)
 
 핀 이름(P1~P18)은 **`car harness v3` 도면의 하네스 커넥터 표기**를 그대로 따랐습니다.
