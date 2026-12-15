@@ -1,15 +1,16 @@
-Item,Ref,Part Number / Specification,Description (EN),설명 (KO),Qty,Package / Notes,구매처 (KR),비고
-1,J1,Molex 501645-1820,iGrid 2.00mm vertical PCB header 18 circuits (dual row),Q4 하네스 측 PCB 수 헤더 18핀,1,Through-hole; mates with 501646-1800 housing,아이씨뱅큐 P006118788,"하네스 암 하우징이 보드에 직접 꽂힘; 도면이 wire side 기준이라 PCB 실장면은 좌우 반전 — Pin 1 확인"
-2,J2,Molex 501646-1800,iGrid 2.00mm receptacle housing 18 circuits,하네스 박스 측 피그테일 암 하우징 18핀,1,Pigtail via 26AWG wire 100-150mm,아이씨뱅큐 P006118781,보드에 세우지 말고 피그테일 권장
-3,-,Molex 501647-1100,iGrid 2.00mm female crimp terminal 22-26AWG,암 하우징용 압착 핀,30,Crimp 18 used + spares,아이씨뱅큐 P009404379,22-26AWG 낱개 포장; comma 도면은 501648-1000(26-28AWG 릴) 사용
-4,U1,PC817C (PC817X C rank),Phototransistor optocoupler 5kV isolation CTR 200-400% DIP-4 or SOP-4,포토커플러 (절연 5kV · 고CTR C등급),2,DIP-4 or SOP-4; DIP-4 easier for hand soldering,-,"1개 사용 + 예비; 일반 PC817(CTR 50%) 쓰지 말 것 — IGN 출력 포화 실패"
-5,R1,1.5kΩ 1/4W 1%,LED current limit resistor (about 8.5mA at 14V),1차측 전류제한 저항,1,Axial 1/4W,-,"1.5kΩ 확정(2kΩ는 저전압에서 IGN 출력 ~4.5V로 저하); 소비전력 14V에서 약 0.11W"
-6,R2,10kΩ 1/4W,IGN_12 pull-down resistor,2차측 IGN 풀다운 저항,1,Axial 1/4W,-,박스 게이트 분배(2kΩ)와 병렬로 약 1.67kΩ 부하
-7,D1,1N4148,Reverse protection diode across optocoupler LED,역전압 보호 다이오드 (PC817C 1차측 역병렬),1,DO-35 axial,-,역극성/서지 보호
-8,D2 (선택),SS34 (또는 5A급 쇼트키),Schottky diode 40V/3A in series with J3 +12V input,역전압 보호용 쇼트키 (J3 입력 직렬 · 선택),1,SMA (DO-214AC),-,"작업 실수·역결선 시 박스/comma 4 보호; 순방향 0.3-0.5V 강하, 2A 초과 예상 시 이상 다이오드(P-MOS) 검토"
-9,J3,2P screw terminal 5.08mm or JST-XH 2P,External 12V and chassis GND input terminal,외부 상시 12V / 차체 섀시 GND 단자,1,5.08mm screw terminal recommended for 20AWG,-,
-10,FH1,Inline fuse holder + 3A~5A blade fuse (ATO/ATC),Inline fuse on external 12V feed,인라인 퓨즈 홀더 + 3~5A 퓨즈,1,Place on J3 + wire,-,상시선 보호
-11,-,26AWG UL1007 hook-up wire (assorted colors),Pigtail wire for J2 housing,피그테일용 26AWG 전선 (6색),1,About 6 x 150mm,-,iGrid 단자 압착 규격 24-26AWG
-12,-,24AWG wire for external 12V / GND feed,Power lead wire,외부 전원 인출용 24AWG 전선,1,About 1-2m as needed,-,차량 인출 길이에 맞춤
-13,PCB,2-layer 1.6mm HASL bare board,Bare PCB (no assembly),베어 기판 (미조립),5,JLCPCB minimum order 5 pcs; about USD 2 + shipping,-,베어보드 + 수작업 납땜 권장
-14,-,Heat-shrink tube and cloth tape,Insulation for pigtail and fuse joints,열수축 튜브 · 천테이프,1,-,-,차량 장착 시 마감
+Item,Ref,구성,Part Number / Specification,Description (EN),설명 (KO),Qty,Package / Notes,LCSC,구매처 (KR),비고
+1,J1,권장 (초소형 직각 SMD),Molex 501876-1840,"iGrid 2.00mm right-angle (L-shaped) PCB header, 18 circuits, 2x9",Q4 하네스 측 직각 수 헤더 18핀,1,Through-hole pins bent 90deg; side-entry shroud faces board edge; mated height ~10mm; mates with 501646-1800,"C293583 ($0.56/ea, 재고 1개로 표시 2026-12-16)","element14 Korea ₩2,139 https://kr.element14.com/molex/501876-1840/conn-r-a-pcb-hdr-18pos-2row-2mm/dp/3221813",하네스 박스 v3와 동일 부품. 직각이라 전체 두께가 커넥터 높이(~10mm)로 얇아짐 — 열수축 마감에 유리. LCSC 재고 1개뿐이면 element14 사용
+2,J1 (대안),대안 (수직 THT),Molex 501645-1820,"iGrid 2.00mm vertical PCB header, 18 circuits (dual row)",Q4 하네스 측 PCB 수 헤더 18핀 (수직형),1,Through-hole; stands up from board; mates with 501646-1800,- (코드 미확인),아이씨뱅큐 P006118788,수직형은 보드 위로 서서 두께가 약 2배 — 초소형 구성에는 비권장. 기존(v1) 구성. 도면이 wire side 기준이라 PCB 실장면은 좌우 반전 — Pin 1 확인
+3,J2,공통,Molex 501646-1800,"iGrid 2.00mm receptacle housing, 18 circuits, 2x9, non-latching",하네스 박스 측 피그테일 암 하우징 18핀,1,Pigtail via 26AWG wire 80-100mm (8-10cm); do not stand on board,"C564678 ($0.1894/ea, MOQ 5 = $0.95)","element14 Korea ₩773/ea (MOQ 10 = ₩7,730) https://kr.element14.com/molex/501646-1800/conn-housing-rcpt-18pos-2mm-natural/dp/3221808",보드에 세우지 말고 피그테일 권장. 5cm로는 박스 인클로저에 걸려 꺾이므로 8-10cm
+4,-,공통,Molex 501647-1000,"iGrid 2.00mm female crimp terminal, 22-26AWG, insulation OD 0.95-1.5mm",암 하우징용 압착 핀 (22-26AWG),100 (필요 18 + 예비),Tape/reel; LCSC MOQ 100,C122426 (MOQ 100 = $1.88),"element14 Korea ₩139/ea (25개 = ₩3,475) https://kr.element14.com/molex/501647-1000/contact-socket-26-22awg-crimp/dp/2614932",낱개 포장이 편하면 501647-1100 (아이씨뱅큐 P009404379). comma 원 도면은 501648-1000(26-28AWG 릴)
+5,U1,권장 (SMD),"PC817X2NIP0F (SHARP SOP-4, C rank) / 대안 EL817S1(C)(TU)-F","Phototransistor optocoupler 5kV isolation, CTR 200-400%, SOP-4",포토커플러 (절연 5kV · 고CTR C등급 · SOP-4),2,SOP-4 SMD; DIP-4 대안은 PC817C (손납땜 쉬움),- (코드 미확인),디바이스마트 ₩143~₩297,1개 사용 + 예비. 일반 PC817(CTR 50%) 쓰지 말 것 — IGN 출력 포화 실패. 받은 부품 마킹이 C인지 확인
+6,R1,권장 (SMD),1.5kΩ 0805 1% (대안: 1/4W 축형),LED current limit resistor (about 8.5mA at 14V),1차측 전류제한 저항,5,0805 SMD (1/8W로 충분),- (검색),디바이스마트 / LCSC,1.5kΩ 확정(2kΩ는 저전압에서 IGN 출력 ~4.5V로 저하). 소비전력 14V에서 약 0.11W
+7,R2,권장 (SMD),10kΩ 0805 (대안: 1/4W 축형),IGN_12 pull-down resistor,2차측 IGN 풀다운 저항,5,0805 SMD (선택 부품 — 벤치 시험용),- (검색),디바이스마트 / LCSC,박스 게이트 분배(2kΩ)와 병렬로 약 1.67kΩ 부하
+8,D1,권장 (SMD),1N4148W SOD-123 (대안: 1N4148 DO-35),Reverse protection diode across optocoupler LED,역전압 보호 다이오드 (PC817C 1차측 역병렬),5,SOD-123 SMD,- (검색),디바이스마트 ₩242,역극성/서지 보호
+9,D2 (선택),권장 (SMD),"SS34 (SMA, 40V/3A Schottky)",Schottky diode 40V/3A in series with external +12V input,역전압 보호용 쇼트키 (외부 12V 입력 직렬 · 선택),2,SMA (DO-214AC),- (검색),디바이스마트 ₩110,"작업 실수·역결선 시 박스/comma 4 보호; 순방향 0.3-0.5V 강하, 2A 초과 예상 시 이상 다이오드(P-MOS) 검토"
+10,J3,권장 (초소형),22AWG 직납 솔더 패드 (+12V / GND),Direct solder pads for external 12V and chassis GND,외부 상시 12V / 차체 섀시 GND 직납 패드,1,"Pad 2.0x3.0mm, 3.0mm pitch, on board edge; strain-relief hole 1.2mm",-,-,초소형·열수축 구성용: 터미널 없이 22AWG를 직접 납땜. 기존 2P 스크류 터미널/JST-XH는 수직 구성 대안
+11,FH1,공통 (선택),인라인 퓨즈 홀더 + 3A~5A 블레이드 퓨즈 (ATO/ATC),Inline fuse on external 12V feed,인라인 퓨즈 홀더 + 3~5A 퓨즈,1,"Place on J3 + wire, inside heat-shrink",-,-,상시선 보호. 초소형 구성에서 부피가 부담이면 퓨즈 홀더를 하네스 쪽으로 빼도 됨
+12,-,공통,26AWG UL1007 훅업 와이어 (6색 이상),"Pigtail wire for J2 housing, twisted pairs for CAN H/L",피그테일용 26AWG 전선 (CAN H/L은 쌍으로 꼬기),1,6 x 80-100mm (8-10cm),-,-,iGrid 단자 압착 규격 24-26AWG. 5cm는 박스에 걸려 꺾임 — 8-10cm 권장
+13,-,공통,22AWG 전선 (적/흑),Power lead wire for external 12V / chassis GND,외부 전원 인출용 22AWG 전선,1,1-2m (차량 인출 길이에 맞춤),-,-,J3 직납 패드에 직접 납땜
+14,PCB,권장 (초소형),"2층 1.6mm, 28 x 40 mm, HASL 또는 ENIG 베어 기판","Bare PCB (no assembly), 28 x 40 mm",베어 기판 (미조립) 28x40mm,5,JLCPCB minimum 5 pcs; about USD 2 + shipping,-,JLCPCB,"24x32mm 같은 극단 소형은 비권장 — J1 후드·락 여유 3mm, 반대편 납땜 여유 5mm 확보 (docs/ordering.md §1)"
+15,-,공통,열수축 튜브 12-16mm + 천테이프,Heat-shrink tube and cloth tape,열수축 튜브 · 천테이프,1,-,-,-,차량 장착 시 마감. 전체 두께를 커넥터 높이(~10mm)로 눌러 줌
