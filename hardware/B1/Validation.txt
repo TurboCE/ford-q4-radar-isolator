@@ -1,0 +1,11 @@
+Found 0 violations
+Saved ERC Report to ERC.txt
+Found 0 violations
+Found 0 unconnected items
+Found 0 schematic parity issues
+Saved DRC Report to DRC.txt
+PASS | 20 nets + 4 explicitly unused pins. No test of real hardware.
+9.0 V -> 1.171 mA, each 3k3 4.53 mW
+12.0 V -> 1.626 mA, each 3k3 8.72 mW
+14.4 V -> 1.989 mA, each 3k3 13.06 mW
+16.0 V -> 2.232 mA, each 3k3 16.44 mW

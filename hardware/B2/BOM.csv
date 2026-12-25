@@ -1,0 +1,13 @@
+Reference,Value,Land_pattern,Requirement
+J1,501876-1840,iGrid_RA18_J1,verify exact land pattern before release
+J2,501646-1800 crimp,BoxWire_J2,wire pads to numbered contacts 501648-1000
+R1,3k3,R1206_R1,1% >=250mW AEC-Q200
+D1,1N4148W,SOD123_D1,verify exact land pattern before release
+R2,3k3,R1206_R2,1% >=250mW AEC-Q200
+J3,SENSE MINUS,Sense_J3,RMF17 sense only
+U1,VOMA618A-4X001T,SOP4_U1,verify exact land pattern before release
+R4,10k,R0805_R4,1% >=125mW AEC-Q200
+R3,47k,R0805_R3,1% >=125mW AEC-Q200
+D2,BZT52-C12,SOD123_D2,verify exact land pattern before release
+Q1,BSS84AK,SOT23_Q1,verify exact land pattern before release
+R5,10k,R0805_R5,1% >=125mW AEC-Q200

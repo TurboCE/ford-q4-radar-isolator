@@ -1,0 +1,1 @@
+(fp_lib_table (lib (name B2)(type KiCad)(uri "${KIPRJMOD}/B2.pretty")(options "")(descr "B2 footprints")))
