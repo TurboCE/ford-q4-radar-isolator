@@ -4128,7 +4128,7 @@
 				)
 			)
 		)
-		(property "Footprint" "B2:R0805_R4"
+		(property "Footprint" "B2:R1206_R4"
 			(at 279.4 149.13 0)
 			(hide yes)
 			(show_name no)
@@ -4206,7 +4206,7 @@
 				)
 			)
 		)
-		(property "Footprint" "B2:R0805_R5"
+		(property "Footprint" "B2:R1206_R5"
 			(at 279.4 231.68 0)
 			(hide yes)
 			(show_name no)
@@ -4362,7 +4362,7 @@
 				)
 			)
 		)
-		(property "Footprint" "B2:R0805_R3"
+		(property "Footprint" "B2:R1206_R3"
 			(at 358.14 149.13 0)
 			(hide yes)
 			(show_name no)

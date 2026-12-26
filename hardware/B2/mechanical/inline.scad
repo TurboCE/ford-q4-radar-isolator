@@ -1,48 +1,37 @@
-// PCB datum (3,0,0) underside. +Y points to the female plug.
-// Guide for fit trials only. Check latch arc, case setback and lead bends.
-// Set "piece" from the CLI for separate exports.
+// B2H fit study, mm. PCB underside at (8,0,0). +Y points toward Box.
+// Export base and cover separately. Verify latch, solder and cable clearance.
 piece="assembly";
-gap=0.40;
-inner=20+2*gap; // A=20 +/-0.25, 18 circuits
-start=55; // rear entry plane of female housing
-engage=1.5; // trial overlap at wire end; confirm against header skirt
-rail=1.4;
-module block(x,y,z,w,l,h) { translate([x,y,z]) cube([w,l,h]); }
-// 0.15 mm side gap, 0.35 mm support per side when centered.
 module base(){
  difference(){
   union(){
-   block(1.2,1,-4,35.6,32,1.4);
-   for(i=[0,1]){
-    block(i?35.15:1.2,1,-3,1.65,32,8);
-    block(i?34.65:2.8,1,-2.8,0.55,30,2.8);
-    block(i?34.65:2.8,31.4,-2.8,0.55,1.6,4.7);
-    block(i?35.15:1.2,33,-4,1.65,9,9);
-   }
-   block(1.2,32,-4,35.6,10,1.4);
-   hull(){
-    block(1.2,41,-4,35.6,1,1.4);
-    block(18-inner/2-rail,start-4,-4,inner+2*rail,1,1.4);
-   }
-   block(18-inner/2-rail,start-4,-4,inner+2*rail,4+engage,1.4);
-   for(x=[18-inner/2-rail,18+inner/2]) block(x,start-4,-3,rail,4+engage,6);
-   // two small end stops on wire entry side only
-   for(x=[18-inner/2,18+inner/2-1]) block(x,start-1,-3,1,1,2);
+    translate([6.2,1,-4]) cube([23.6,67.5,1.4]);
+    translate([6.2,1,-3]) cube([1.6,53,8]);
+    translate([28.2,1,-3]) cube([1.6,53,8]);
+    translate([7.75,1,-2.8]) cube([0.6,42,2.8]);
+    translate([7.75,43.4,-2.8]) cube([0.6,1.6,4.7]);
+    translate([27.65,1,-2.8]) cube([0.6,42,2.8]);
+    translate([27.65,43.4,-2.8]) cube([0.6,1.6,4.7]);
+    translate([6.2,63,-3]) cube([1.4,5.5,6]);
+    translate([28.4,63,-3]) cube([1.4,5.5,6]);
+    translate([7.6,66,-3]) cube([1,1,2]);
+    translate([27.4,66,-3]) cube([1,1,2]);
   }
-  for(x=[4.5,30.5]) block(x,35,-5,2.5,4,4);
+    translate([9,47,-5]) cube([2.5,4,4]);
+    translate([24.5,47,-5]) cube([2.5,4,4]);
  }
 }
 module cover(){
- // Full relief for hand soldered tails and optical package. Open both ends.
- block(1.2,15,10,35.6,26,1.4);
- for(x=[1.2,35.15])block(x,15,5.05,1.65,26,5.2);
+    translate([6.2,22,10]) cube([23.6,31,1.4]);
+    translate([6.2,22,5.05]) cube([1.6,31,5.1]);
+    translate([28.2,22,5.05]) cube([1.6,31,5.1]);
 }
 if(piece=="base"||piece=="assembly") color("#42586c")base();
 if(piece=="cover"||piece=="assembly")color("#8298aa",.4)cover();
 if(piece=="assembly"){
- color("#026f5f")block(3,0,0,32,31,1.6);
- color("#eeeeee")block(7,-.5,1.6,22,14.5,8.3);
- color("#eeeeee")block(8,start,-2.6,20,11.05,8.2);
- for(x=[9:1.25:26.6])color("#ca8a04")block(x,28,2,.85,start-28,.85);
- color("#985335")block(32.2,-12,2,1.2,24,1.2);
+ color("#026f5f")translate([8,0,0])cube([20,43,1.6]);
+ color("#eeeeee")translate([8,-.5,1.6])cube([20,14.5,8.3]);
+ color("#eeeeee")translate([8,67,-2.6])cube([20,11.05,8.2]);
+ // Simplified bottom component clearance envelopes
+ for(v=[[21.7,19],[17.5,22.8],[24.6,22.5],[20.3,26]])
+  color("#212326")translate([v[0],v[1],-1.6])cube([2.6,5.8,1.6]);
 }

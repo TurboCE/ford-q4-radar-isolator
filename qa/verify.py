@@ -9,7 +9,7 @@ from pathlib import Path
 
 import sexpdata
 from shapely.geometry import LineString, Point, box
-from shapely.ops import unary_union
+from shapely.ops import polygonize, unary_union
 
 ROOT = Path(__file__).resolve().parents[1]
 BOARD = ROOT / "hardware/B2"
@@ -75,19 +75,76 @@ def check_schematic(sch, expected, values):
     require(found == expected and len(unused) == 4, "Schematic pin groups changed")
 
 
+def check_courtyards(board):
+    """Require closed envelopes on each populated side, including solder tails."""
+    occupied = {"F": [], "B": []}
+    for part in children(board, "footprint"):
+        ref = properties(part)["Reference"]
+        x, y, angle = field(part, "at")[1:]
+
+        def transform(u, v, x=x, y=y, angle=angle):
+            dx, dy = {0: (u, v), -90: (-v, u), 180: (-u, -v)}[angle]
+            return x + dx, y + dy
+
+        for side in ("F", "B"):
+            pads = [p for p in children(part, "pad") if field(p, "layers")[1][0] in (side, "*")]
+            if not pads:
+                continue
+            lines = [
+                LineString([transform(*field(line, k)[1:]) for k in ("start", "end")])
+                for line in children(part, "fp_line")
+                if field(line, "layer")[1] == side + ".CrtYd"
+            ]
+            region = unary_union(list(polygonize(lines)))
+            require(
+                not region.is_empty and region.boundary.equals(unary_union(lines)),
+                f"Open courtyard {ref}",
+            )
+            for pad in pads:
+                u, v = transform(*field(pad, "at")[1:3])
+                w, h = field(pad, "size")[1:]
+                if angle == -90:
+                    w, h = h, w
+                require(
+                    region.covers(box(u - w / 2, v - h / 2, u + w / 2, v + h / 2)),
+                    f"Pad outside courtyard {ref}",
+                )
+            for name, other in occupied[side]:
+                require(region.disjoint(other), f"Courtyard overlap {ref}/{name}")
+            occupied[side].append((ref, region))
+    print("PASS B2H: front and back courtyards enclose pads without overlap")
+
+
 def check_board(board, expected, values):
     for kind in ("arc", "zone"):
         require(not children(board, kind), f"Unsupported copper type {kind}")
     copper = []
+    # Approximate silk bounds for centered horizontal reference and pin labels.
+    labels = []
+
+    def mark(t, x, y, h, side):
+        w = h * 0.51 * len(t)
+        labels.append((t, side[0], box(x - w, y - 0.62 * h, x + w, y + 0.62 * h)))
+
+    for t in children(board, "gr_text"):
+        height = field(field(field(t, "effects"), "font"), "size")[1]
+        mark(t[1], *field(t, "at")[1:3], height, field(t, "layer")[1])
     pads = {}
     lengths = defaultdict(float)
     for part in children(board, "footprint"):
         ref = properties(part)["Reference"]
         require(properties(part)["Value"] == values[ref], f"PCB BOM mismatch {ref}")
         x, y, *angle = field(part, "at")[1:]
-        side = "B.Cu" if ref in {"Q1", "D2", "R3", "R4", "R5"} else "F.Cu"
-        deg = {"U1": -90, "D1": -90, "Q1": 180, "D2": 180, "R3": 180}.get(ref, 0)
+        side = "B.Cu" if ref in {"Q1", "D2", "R3", "R4"} else "F.Cu"
+        deg = {"U1": -90, "D1": -90, "Q1": 180, "D2": 180, "R3": 0, "R5": 180}.get(ref, 0)
         require(sum(angle) == deg and field(part, "layer")[1] == side, ref)
+        reference = next(t for t in children(part, "property") if t[1] == "Reference")
+        dx, dy = field(reference, "at")[1:3]
+        if deg == -90:
+            dx, dy = -dy, dx
+        elif deg == 180:
+            dx, dy = -dx, -dy
+        mark(ref, x + dx, y + dy, 0.8, side)
         library = BOARD / "B2.pretty" / (part[1].split(":")[1] + ".kicad_mod")
         original = {p[1]: p for p in children(sexpdata.loads(library.read_text()), "pad")}
         for pad in children(part, "pad"):
@@ -98,6 +155,8 @@ def check_board(board, expected, values):
             source = original[pad[1]]
             require(field(source, "at")[1:3] == [dx, -dy if side == "B.Cu" else dy], ref)
             require(field(source, "size") == field(pad, "size"), ref)
+            if ref.startswith("R"):
+                require((width, height) == (1.9, 1.8) and part[1] == "B2:R1206_" + ref, ref)
             if shape == "rect":
                 expected_layers = {side, side[0] + ".Paste", side[0] + ".Mask"}
                 require(set(field(pad, "layers")[1:]) == expected_layers, ref)
@@ -120,14 +179,23 @@ def check_board(board, expected, values):
                 geometry = box(cx - width / 2, cy - height / 2, cx + width / 2, cy + height / 2)
             net = field(pad, "net")[1]
             if side == "B.Cu" or shape == "circle":
-                # Bottom rails extend 0.35 mm inward, plus 0.15 mm lateral play.
-                require(geometry.bounds[0] > 83.5 and geometry.bounds[2] < 114.5, "Rail contact")
+                # Bottom rails extend 0.35 mm inward, plus 0.20 mm lateral play.
+                require(geometry.bounds[0] > 88.55 and geometry.bounds[2] < 107.45, "Rail contact")
             pads[ref + "." + pad[1]] = net
             copper.append((net, field(pad, "layers")[1], geometry))
+    for text, face, bounds in labels:
+        for net, layer, shape in copper:
+            if layer[0] in ("*", face):
+                require(bounds.distance(shape) >= 0.15, f"Label {text} near {net}")
     require(pads == expected, "PCB pads differ from B2 reference")
     for track in children(board, "segment"):
         net = field(track, "net")[1]
         line = LineString([field(track, key)[1:] for key in ("start", "end")])
+        # SODR leaves J1.2 toward +X for the low-current sensing branch.
+        if net == "CCM_RMF14" or (net == "SODR_CMF17" and max(x for x, y in line.coords) <= 106):
+            require(field(track, "width")[1] >= 1, "Thin radar bridge")
+        if net.endswith(("_H", "_L")):
+            require(field(track, "layer")[1] == "B.Cu", "CAN layer")
         lengths[net] += line.length
         copper.append((net, field(track, "layer")[1], line.buffer(field(track, "width")[1] / 2)))
     vias = children(board, "via")
@@ -142,13 +210,13 @@ def check_board(board, expected, values):
     )
     copper.append(("OC_C", "*.Cu", Point(*field(via, "at")[1:]).buffer(0.35)))
     # Compact layout datum is fixed by the right-angle connector and tray.
-    outline = box(83, 60, 115, 91)
+    outline = box(88, 60, 108, 103)
     edges = [
         LineString([field(edge, key)[1:] for key in ("start", "end")])
         for edge in children(board, "gr_line")
         if field(edge, "layer")[1] == "Edge.Cuts"
     ]
-    require(len(edges) == 4 and outline.boundary.equals(unary_union(edges)), "B2D outline")
+    require(len(edges) == 4 and outline.boundary.equals(unary_union(edges)), "B2H outline")
     inner = outline.buffer(-0.5)
     require(all(inner.covers(shape) for _, _, shape in copper), "Copper near board edge")
     adjacent = defaultdict(set)
@@ -232,8 +300,23 @@ def main():
     expected = expected_pins()
     values = {row["Reference"]: row["Value"] for row in rows(BOARD / "BOM.csv")}
     require(set(values) == {pin.split(".")[0] for pin in expected}, "BOM references")
-    check_schematic(sexpdata.loads((BOARD / "Q4B.kicad_sch").read_text()), expected, values)
-    check_board(sexpdata.loads((BOARD / "Q4B.kicad_pcb").read_text()), expected, values)
+    board = sexpdata.loads((BOARD / "Q4B.kicad_pcb").read_text())
+    schematic = sexpdata.loads((BOARD / "Q4B.kicad_sch").read_text())
+    check_schematic(schematic, expected, values)
+    footprints = {row["Reference"]: "B2:" + row["Land_pattern"] for row in rows(BOARD / "BOM.csv")}
+    require(
+        footprints == {properties(t)["Reference"]: t[1] for t in children(board, "footprint")},
+        "PCB footprint mismatch",
+    )
+    require(
+        footprints
+        == {
+            properties(t)["Reference"]: properties(t)["Footprint"] for t in children(schematic, "symbol")
+        },
+        "Schematic footprint mismatch",
+    )
+    check_board(board, expected, values)
+    check_courtyards(board)
     check_harness(expected)
     for path in ROOT.rglob("*.md"):
         if ".venv" in path.parts:

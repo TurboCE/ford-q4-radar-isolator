@@ -44,10 +44,17 @@ class ParkingChecks(unittest.TestCase):
 
 
 class BoardChecks(unittest.TestCase):
-    def test_missing_via_and_wrong_side_are_rejected(self):
+    def test_open_courtyard_is_rejected(self):
+        board = verify.sexpdata.loads((verify.BOARD / "Q4B.kicad_pcb").read_text())
+        part = verify.field(board, "footprint")
+        part.remove(verify.field(part, "fp_line"))
+        with self.assertRaisesRegex(ValueError, "courtyard"):
+            verify.check_courtyards(board)
+
+    def test_layout_faults_are_rejected(self):
         source = (verify.BOARD / "Q4B.kicad_pcb").read_text()
         values = {r["Reference"]: r["Value"] for r in verify.rows(verify.BOARD / "BOM.csv")}
-        for fault in ("via", "side", "mirror"):
+        for fault in ("via", "side", "mirror", "silk", "outline"):
             with self.subTest(fault=fault):
                 board = verify.sexpdata.loads(source)
                 q1 = next(
@@ -57,6 +64,10 @@ class BoardChecks(unittest.TestCase):
                 )
                 if fault == "via":
                     board.remove(verify.field(board, "via"))
+                elif fault == "silk":
+                    verify.field(verify.field(board, "gr_text"), "at")[1:3] = [106, 74]
+                elif fault == "outline":
+                    verify.field(verify.field(board, "gr_line"), "end")[1] += 1
                 elif fault == "side":
                     verify.field(q1, "layer")[1] = "F.Cu"
                 else:

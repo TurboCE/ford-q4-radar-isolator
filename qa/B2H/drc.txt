@@ -1,0 +1,14 @@
+** Drc report for Q4B.kicad_pcb **
+** Created on 2026-12-26T21:14:27 **
+** Report includes: Errors, Warnings, Exclusions **
+
+** Found 0 DRC violations **
+
+** Found 0 unconnected pads **
+
+** Found 0 Footprint errors **
+
+** Ignored checks **
+    - 없음
+
+** End of Report **

@@ -119,11 +119,13 @@ def tray(p):
 
 tray("base")
 tray_object = b.context.object
-box(19, 15.5, 0.8, 32, 31, 1.6, edge, 0.13)
+box(18, 21.5, 0.8, 20, 43, 1.6, edge, 0.13)
+via = re.search(r"\(via \(at ([\d.]+) ([\d.]+)\)", pcb)
+vx, vy = float(via[1]) - 80, float(via[2]) - 60
 for rear in [False, True]:
-    box(19, 15.5, 1.575, 31.95, 30.95, 0.075, green, 0.02)
-    dot(21.6, 22.9, 1.62, 0.35, cu, 0.025)
-    dot(21.6, 22.9, 1.64, 0.15, green, 0.02)
+    box(18, 21.5, 1.575, 19.95, 42.95, 0.075, green, 0.02)
+    dot(vx, vy, 1.62, 0.35, cu, 0.025)
+    dot(vx, vy, 1.64, 0.15, green, 0.02)
 for idx, t in enumerate(pcb.split("\n\t(segment")[1:]):
     rear = '(layer "B.Cu")' in t[:150]
     x, y, u, v, w = map(float, re.findall(r"[-\d.]+", t[: t.index("(layer")]))
@@ -142,7 +144,7 @@ for idx, t in enumerate(pcb.split("\n\t(segment")[1:]):
     sc.collection.objects.link(trace)
     finish(trace, cu)
 for t in pcb.split("\n\t(gr_text ")[1:]:
-    rear = '"B.SilkS"' in t.split("\n\t)")[0]
+    rear = '"B.SilkS"' in t.split("(uuid")[0]
     name, x, y = re.search(r'"([^"]+)"\s*\(at ([\d.]+) ([\d.]+)', t).groups()
     label(float(x) - 80, float(y) - 60, 1.64, name, 1.02)
 pl = {}
@@ -187,6 +189,8 @@ bare_parts = list(sc.objects)
 for ref, p in pl.items():
     rear = ref in back
     if ref.startswith("J"):
+        if ref != "J1":
+            continue
         for u, v in p.values():
             dot(u, v, 1.76, 0.51, metal, 0.22)
             dot(u, v, -0.22, 0.52, metal, 0.48)
@@ -205,16 +209,16 @@ for ref, p in pl.items():
         for u, v in p.values():
             box(u, (v + y) / 2, 1.98, 0.42, 1.28, 0.22, metal)
     elif ref.startswith("R"):
-        f = ref in ["R1", "R2"]
-        w, l = (1.57, 3.18) if f else (1.19, 2.05)
+        is_input = ref in ["R1", "R2"]
+        w, l = (1.57, 3.18)
         for a in (-1, 1):
             box(x, y + a * l * 0.433, 2.06, w, l * 0.23, 0.51, metal)
         box(x, y, 2.07, w, l * 0.73, 0.53, black)
-        label(
-            x, y, 2.355, ("332" if f else "473" if ref == "R3" else "103"), 0.62 if f else 0.47, ink, 0
-        )
+        label(x, y, 2.355, ("332" if is_input else "473" if ref == "R3" else "103"), 0.62, ink, 0)
     else:
         w, l = (1.54, 2.65)
+        for u, v in p.values():
+            box(u, (v + y) / 2, 1.85, 0.76, 1.93, 0.22, metal)
         box(x, y, 2.42, w, l, 1.2, black, 0.12)
         box(
             x + (0.82 if w > l else 0),
@@ -228,10 +232,10 @@ for ref, p in pl.items():
 rear = False
 # hollow J1 shroud and two rows of contacts
 for z in [2.03, 9.47]:
-    box(18, 5, z, 22, 11, 0.86, body, 0.12)
-for x in [7.45, 28.55]:
+    box(18, 5, z, 20, 11, 0.86, body, 0.12)
+for x in [8.45, 27.55]:
     box(x, 5, 5.75, 0.9, 11, 7.6, body, 0.1)
-box(18, 9.65, 5.75, 21.4, 1.9, 7.65, body, 0.1)
+box(18, 9.65, 5.75, 19.4, 1.9, 7.65, body, 0.1)
 for x in (9, 27):
     box(x, 5.3, 10.13, 0.7, 8, 0.5, body)
 for x in [15, 21]:
@@ -243,38 +247,45 @@ for i, (x, y) in pl["J1"].items():
     box(x, y, (z + 1.7) / 2, 0.48, 0.48, z - 1.3, metal)
 populated = list(sc.objects)
 # female crimp housing
-box(18, 59.5, 1.5, 20, 9, 8.2, body, 0.18)
-for x in range(9, 28, 2):
+box(18, 71.5, 1.5, 20, 9, 8.2, body, 0.18)
+for x in range(10, 27, 2):
     for z in [0.5, 2.5]:
-        box(x, 64.07, z, 1.45, 0.21, 1.44, dark)
-        box(x, 64.24, z, 0.85, 0.06, 0.8, metal)
-        box(x, 64.28, z, 0.52, 0.04, 0.51, black)
+        box(x, 76.07, z, 1.45, 0.21, 1.44, dark)
+        box(x, 76.24, z, 0.85, 0.06, 0.8, metal)
+        box(x, 76.28, z, 0.52, 0.04, 0.51, black)
 for x in range(8, 29, 2):
-    box(x, 65, 1.5, 0.42, 2.1, 7.85, body)
+    box(x, 77, 1.5, 0.42, 2.1, 7.85, body)
 for z in [-1.2, 1.5, 4.2]:
-    box(18, 65, z, 20, 2.1, 0.44 if z == 1.5 else 2.4, body)
+    box(18, 77, z, 20, 2.1, 0.44 if z == 1.5 else 2.4, body)
 for x in [15, 21]:
-    box(x, 59, 6.23, 1.05, 7, 1.65, body)
-box(18, 58, 6.84, 7.1, 9, 0.8, body)
-box(18, 60, 7.55, 5.9, 1.7, 0.88, body)
+    box(x, 71, 6.23, 1.05, 7, 1.65, body)
+box(18, 70, 6.84, 7.1, 9, 0.8, body)
+box(18, 72, 7.55, 5.9, 1.7, 0.88, body)
 cols = {1: 0, 17: 0, 2: 1, 14: 1, 4: 2, 6: 3, 7: 4, 8: 5, 9: 5, 11: 4, 10: 6, 13: 7, 15: 7, 16: 2, 18: 3}
 for i, (x, y) in pl["J2"].items():
+    dot(x, y, 1.72, 0.58, metal, 0.25)
     u = 26 - 2 * ((i - 1) // 2)
     z = 2.55 if i % 2 else 0.4
-    mid = 3.2 + ((i * 7) % 11) * 0.4
+    mid = 4.0 + (40.2 - y) * 0.60
     path(
         [
             (x, y, 1.75),
             (x, y, 3.2),
-            (x, 32, mid),
-            (u * 0.52 + x * 0.48, 42, mid - 0.4),
-            (u, 51, z),
-            (u, 55.5, z),
+            (x, y + 2.3, mid),
+            (u * 0.52 + x * 0.48, 51, mid - 0.4),
+            (u, 63, z),
+            (u, 67.5, z),
         ],
         0.54,
         wire[cols[i]],
     )
-path([(32.8, 12, 1.7), (32.8, 12, 3.7), (32.8, 8, 4.5), (32.8, -7, 4.3), (35, -16, 3.6)], 0.69, wire[8])
+jx, jy = pl["J3"][1]
+dot(jx, jy, 1.72, 0.73, metal, 0.25)
+path(
+    [(jx, jy, 1.76), (jx, jy, 4.0), (17, 18.6, 6.7), (8, 16.5, 7), (5, 12, 6.7), (4, -9, 5)],
+    0.65,
+    wire[8],
+)
 box(18, 37, -4.6, 600, 600, 1, paper, 0)
 
 
@@ -299,7 +310,7 @@ sc.render.engine = "CYCLES"
 sc.cycles.samples = 4
 sc.cycles.use_denoising = True
 sc.render.resolution_x = 1600
-sc.render.resolution_y = 950
+sc.render.resolution_y = 850
 sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = "AgX"
 sc.view_settings.look = "AgX - Medium High Contrast"
@@ -312,7 +323,7 @@ cam.data.ortho_scale = 115
 
 def render(n, xyz):
     cam.location = xyz
-    focus(cam, (-16, 1, 3))
+    focus(cam, (-9, 0, 3))
     sc.render.filepath = os.getcwd() + "/" + n + (".png" if n == "B2_inline" else ".jpg")
     b.ops.render.render(write_still=True)
 
@@ -320,10 +331,11 @@ def render(n, xyz):
 for obj in sc.objects:
     if obj.type not in ("CAMERA", "LIGHT") and obj.data.materials and obj.data.materials[0] != paper:
         obj.hide_render = obj not in bare_parts or obj == tray_object
-sc.render.resolution_x = sc.render.resolution_y = 1200
-cam.location = (-28.5, 1, 120)
+sc.render.resolution_x = 820
+sc.render.resolution_y = 1500
+cam.location = (-22.5, 0, 120)
 cam.rotation_euler = (0, 0, radians(90))
-cam.data.ortho_scale = 38
+cam.data.ortho_scale = 47
 sc.render.filepath = os.getcwd() + "/PCB.png"
 b.ops.render.render(write_still=True)
 sc.render.image_settings.file_format = "JPEG"
@@ -340,7 +352,7 @@ for obj in populated:
         obj.hide_render = False
 detail("front")
 b.context.view_layer.update()
-flip = Matrix.Translation((0, 2, 1.6)) @ Matrix.Rotation(math.pi, 4, "X")
+flip = Matrix.Translation((0, 0, 1.6)) @ Matrix.Rotation(math.pi, 4, "X")
 saved = {o: o.matrix_world.copy() for o in populated if o != tray_object}
 for o, m in saved.items():
     o.matrix_world = flip @ m
@@ -354,15 +366,15 @@ for o, m in saved.items():
 for obj in sc.objects:
     obj.hide_render = False
 sc.render.resolution_x = 1600
-sc.render.resolution_y = 950
+sc.render.resolution_y = 850
 sc.render.image_settings.file_format = "PNG"
 cam.data.ortho_scale = 102
-render("B2_inline", (-16, 0.99, 165))
+render("B2_inline", (-9, -0.01, 165))
 sc.render.image_settings.file_format = "JPEG"
 sc.render.image_settings.quality = 94
 sc.render.use_file_extension = False
-render("B2_open", (-48, -121, 150))
+render("B2_open", (-43, -98, 168))
 tray("cover")
-box(19, 28, 3.7, 36.64, 24.9, 16.6, rub, 0.65)
+box(18, 37.5, 3.7, 24.64, 30, 16.6, rub, 0.65)
 cam.data.ortho_scale = 114
 render("B2_sleeve", (48, -121, 117))
