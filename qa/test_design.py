@@ -41,3 +41,26 @@ class ParkingChecks(unittest.TestCase):
                 path.write_text(f"seconds,mA\n0,1\n{bad}\n")
                 with self.subTest(sample=bad), self.assertRaisesRegex(ValueError, "gap|invalid"):
                     power.integrate(path, 1)
+
+
+class BoardChecks(unittest.TestCase):
+    def test_missing_via_and_wrong_side_are_rejected(self):
+        source = (verify.BOARD / "Q4B.kicad_pcb").read_text()
+        values = {r["Reference"]: r["Value"] for r in verify.rows(verify.BOARD / "BOM.csv")}
+        for fault in ("via", "side", "mirror"):
+            with self.subTest(fault=fault):
+                board = verify.sexpdata.loads(source)
+                q1 = next(
+                    f
+                    for f in verify.children(board, "footprint")
+                    if verify.properties(f)["Reference"] == "Q1"
+                )
+                if fault == "via":
+                    board.remove(verify.field(board, "via"))
+                elif fault == "side":
+                    verify.field(q1, "layer")[1] = "F.Cu"
+                else:
+                    pad = next(p for p in verify.children(q1, "pad") if p[1] == "3")
+                    verify.field(pad, "at")[2] *= -1
+                with self.assertRaises(ValueError):
+                    verify.check_board(board, verify.expected_pins(), values)

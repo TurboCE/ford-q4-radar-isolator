@@ -1,4 +1,4 @@
-"""Independent checks for the B2 two-layer, via-free board and harness."""
+"""Independent checks for the B2 double-sided, single-via board and harness."""
 
 import csv
 import json
@@ -76,7 +76,7 @@ def check_schematic(sch, expected, values):
 
 
 def check_board(board, expected, values):
-    for kind in ("arc", "zone", "via"):
+    for kind in ("arc", "zone"):
         require(not children(board, kind), f"Unsupported copper type {kind}")
     copper = []
     pads = {}
@@ -85,12 +85,30 @@ def check_board(board, expected, values):
         ref = properties(part)["Reference"]
         require(properties(part)["Value"] == values[ref], f"PCB BOM mismatch {ref}")
         x, y, *angle = field(part, "at")[1:]
-        require(not any(angle) and field(part, "layer")[1] == "F.Cu", ref)
+        side = "B.Cu" if ref in {"Q1", "D2", "R3", "R4", "R5"} else "F.Cu"
+        deg = {"U1": -90, "D1": -90, "Q1": 180, "D2": 180, "R3": 180}.get(ref, 0)
+        require(sum(angle) == deg and field(part, "layer")[1] == side, ref)
+        library = BOARD / "B2.pretty" / (part[1].split(":")[1] + ".kicad_mod")
+        original = {p[1]: p for p in children(sexpdata.loads(library.read_text()), "pad")}
         for pad in children(part, "pad"):
             dx, dy, *rotation = field(pad, "at")[1:]
             width, height = field(pad, "size")[1:]
             shape = str(pad[3])
-            require(not any(rotation) and shape in ("circle", "rect"), ref)
+            require(sum(rotation) == deg and shape in ("circle", "rect"), ref)
+            source = original[pad[1]]
+            require(field(source, "at")[1:3] == [dx, -dy if side == "B.Cu" else dy], ref)
+            require(field(source, "size") == field(pad, "size"), ref)
+            if shape == "rect":
+                expected_layers = {side, side[0] + ".Paste", side[0] + ".Mask"}
+                require(set(field(pad, "layers")[1:]) == expected_layers, ref)
+            else:
+                require(field(pad, "drill") == field(source, "drill"), ref)
+                require(field(pad, "layers")[1:] == ["*.Cu", "*.Mask"], ref)
+            if deg == -90:
+                dx, dy = -dy, dx
+                width, height = height, width
+            elif deg == 180:
+                dx, dy = -dx, -dy
             if ref == "J1":
                 column, row = divmod(int(pad[1]) - 1, 2)
                 require((dx, dy, field(pad, "drill")[1]) == (-2 * column, -2 * row, 0.8), "J1 grid")
@@ -101,6 +119,9 @@ def check_board(board, expected, values):
             else:
                 geometry = box(cx - width / 2, cy - height / 2, cx + width / 2, cy + height / 2)
             net = field(pad, "net")[1]
+            if side == "B.Cu" or shape == "circle":
+                # Bottom rails extend 0.35 mm inward, plus 0.15 mm lateral play.
+                require(geometry.bounds[0] > 83.5 and geometry.bounds[2] < 114.5, "Rail contact")
             pads[ref + "." + pad[1]] = net
             copper.append((net, field(pad, "layers")[1], geometry))
     require(pads == expected, "PCB pads differ from B2 reference")
@@ -109,11 +130,25 @@ def check_board(board, expected, values):
         line = LineString([field(track, key)[1:] for key in ("start", "end")])
         lengths[net] += line.length
         copper.append((net, field(track, "layer")[1], line.buffer(field(track, "width")[1] / 2)))
+    vias = children(board, "via")
+    require(len(vias) == 1, "Expected one via")
+    via = vias[0]
+    require(
+        field(via, "net")[1] == "OC_C"
+        and field(via, "size")[1] == 0.7
+        and field(via, "drill")[1] == 0.3
+        and field(via, "layers")[1:] == ["F.Cu", "B.Cu"],
+        "Via",
+    )
+    copper.append(("OC_C", "*.Cu", Point(*field(via, "at")[1:]).buffer(0.35)))
     # Compact layout datum is fixed by the right-angle connector and tray.
-    outline = box(82, 60, 116, 102)
-    edges = [LineString([field(edge, key)[1:] for key in ("start", "end")])
-             for edge in children(board, "gr_line") if field(edge, "layer")[1] == "Edge.Cuts"]
-    require(len(edges) == 4 and outline.boundary.equals(unary_union(edges)), "B2C outline")
+    outline = box(83, 60, 115, 91)
+    edges = [
+        LineString([field(edge, key)[1:] for key in ("start", "end")])
+        for edge in children(board, "gr_line")
+        if field(edge, "layer")[1] == "Edge.Cuts"
+    ]
+    require(len(edges) == 4 and outline.boundary.equals(unary_union(edges)), "B2D outline")
     inner = outline.buffer(-0.5)
     require(all(inner.covers(shape) for _, _, shape in copper), "Copper near board edge")
     adjacent = defaultdict(set)
@@ -141,13 +176,16 @@ def check_board(board, expected, values):
             frontier |= neighbors
         require(not remaining, f"Open copper: {net}")
     require(clearance >= 0.2 - 1e-8, f"Copper separation {clearance}")
-    print(f"PASS B2: {len(pads)} pins, {len(copper) - len(pads)} segments, minimum {clearance:.3f} mm")
+    print(
+        f"PASS B2: {len(pads)} pins, {len(copper) - len(pads) - 1} segments, 1 via, minimum {clearance:.3f} mm"
+    )
     for high, low in [
         ("CAR_H", "CAR_L"),
         ("RAD8_H", "RAD7_L"),
         ("RAD9_H", "RAD11_L"),
         ("IPMA_H", "IPMA_L"),
     ]:
+        require(abs(lengths[high] - lengths[low]) <= 0.60, f"Pair mismatch {high}/{low}")
         print(f"  {high}/{low} routed mm: {lengths[high]:.2f}/{lengths[low]:.2f}")
 
 
