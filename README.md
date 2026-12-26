@@ -1,8 +1,10 @@
-# Ford Q4 레이더 절연 인터포저 B2
+# Ford Q4 레이더 절연 인터포저 B2 Compact
 
 **설계 기준서 · 2025 Ford Explorer ST-Line / Q4 / Harness Box v3 / comma four**
 
 [요구사항](#requirements) · [배선과 회로](#architecture) · [의사결정](#decisions) · [주차 전력](#parking) · [QA 판정](#quality) · [제작 자료](#files)
+
+**34 × 42 mm · 양면 · 두께 1.6 mm.** 기존 36 × 54 mm 대비 면적 26.5% 감소. 기판 표기는 Q4 B2C다.
 
 **벤치 평가용 설계. 제작 및 차량 장착 보류.** B2 보드와 H1 감지선이 한 세트다. 포드 순정선은 유지하고 Q4 어댑터의 분리 가능한 PT4만 H1으로 교체하는 설계다. 실제 Rev.2 단자 사양, 차량별 진단 허용치와 시동 여유를 확인해야 한다.
 
@@ -18,7 +20,7 @@ flowchart LR
 
 | 단계 | 현재 근거 | 판정 |
 |---|---|---|
-| 회로도·PCB | 20개 연결망과 미사용 핀 4개, 회로도와 PCB 55핀 일치 | 파일 검사 통과 |
+| 회로도·PCB | 20개 연결망과 미사용 핀 4개, 회로도와 PCB 55핀 일치 | 독립 정적 검사 통과, 새 배치의 KiCad DRC 대기 |
 | 차량 연결부 | H1 분기 저항, 20핀 경로표 및 15개 박스 배선, 단일 전원 정의 | 도면 대조 완료, 단자·보호 정격 확인 필요 |
 | 시제품 | 커넥터 방향·치수·압착과 제작성 검토 필요 | 발주 보류 |
 | 차량 장착 | 절전·재시동·통신·진단·장기 주차 시험 기록 없음 | 사용 승인 보류 |
@@ -46,9 +48,23 @@ flowchart LR
 - **전원** Box 4핀 입력에서 기기 주전원을 공급한다. B2는 18핀 J2의 10번에서 동작 전원을 받는다. IGN이 내려가도 Box에 VIN이 남는다. B2에는 저전압 차단기가 없다.
 - **절연 범위** 레이더 감지부와 박스의 IGN 구동부 사이를 광절연한다. CAN 신호는 그대로 통과한다. 차량 전체의 접지 절연을 보장하지 않는다.
 
-아래 그림은 보드 내부만 표시한다. J3 외부 저항은 [H1 연결 규격](docs/pinout.md)에 포함된다.
+[H1 연결 규격](docs/pinout.md)과 함께 보는 기능도다. 전류 방향과 신호 전달을 단순화했다.
 
-![B2 감지 및 IGN 구동 경로](docs/images/Ford_Q4_B2.png)
+```mermaid
+flowchart LR
+  subgraph IN["레이더 감지"]
+    A["CMF17"] --> R1["R1"] --> LED["U1 LED"] --> R2["R2"] --> J3["J3"] --> R6["H1 · R6"] --> RT["RMF17"]
+    D1["D1 역전압 보호"] -.- LED
+  end
+  subgraph OUT["Box IGN 구동"]
+    OP["U1 출력"] --> R4["R4"] --> G["Q1 게이트"]
+    V["Box VIN"] --> Q["Q1 MOSFET"] --> IGN["Box IGN"]
+    V --- P["R3 · D2 병렬"] --- G
+    G -.-> Q
+    IGN --> R5["R5"] --> GND["Box GND"]
+  end
+  LED -. 광절연 .-> OP
+```
 
 ### 커넥터와 배선
 
@@ -88,8 +104,9 @@ flowchart LR
 
 | 결정 | 근거와 재검토 조건 |
 |---|---|
-| 채택 · B2 일자형 단일 설계 | 36 × 54 × 1.6 mm 양면 PCB. 양단으로 배선을 빼도록 폭을 줄였다. B1은 Git 이력에서 추적한다. |
+| 채택 · B2 일자형 단일 설계 | 기판 앞면의 미사용 공간으로 U1과 D1을 옮기고 출력부와 J2를 당겼다. 기존 [36 × 54 mm 기판](https://github.com/TurboCE/ford-q4-radar-isolator/tree/83e093e0f514663d0d5755164e3a2c3547ea2b3a)과 전기적 연결은 같다. 이전 트레이와 혼용하지 않는다. |
 | 채택 · 광커플러와 MOSFET | U1은 게이트를 제어하고 박스가 IGN 부하를 공급한다. 직접 구동 시 온도와 전류 전달률 변화에 민감했던 문제를 줄인다. |
+| 유지 · Q1, D1, D2 | 12 V에서 박스의 2 kΩ과 R5를 함께 구동하려면 약 7.2 mA가 필요하다. U1은 게이트 경로 약 0.207 mA를 제어한다. D1은 LED 역전압을, D2는 Q1 게이트와 소스 사이 전압을 제한한다. |
 | 채택 · 리턴 분리 | 18핀의 1·17번은 전방 리턴이다. 후방 리턴은 J3로 따로 감지한다. Q4 Rev.2 실물이 공개 도면과 다르면 핀맵부터 재검토한다. |
 | 채택 · H1 감지선 | 20핀 전체를 한 번 더 연장하면 접점과 CAN 배선이 늘어난다. Q4의 PT4만 분리·보존하고 교체용 연속 도체에서 분기한다. 820 Ω R6는 분기 직후에 둔다. 보드의 R2도 유지한다. |
 | 채택 · 단일 전원 | 정품 comma power만 사용한다. 추가 퓨즈탭, IPMA 상시선 분기, 병렬 급전을 제외한다. 공급원 보호 정격과 트렁크까지의 실제 도달 거리를 확인한다. |
@@ -116,7 +133,7 @@ flowchart LR
 
 ## 5. QA 절차와 판정
 
-**QA-1 파일 검사 통과. QA-2~6은 문서·정적 계산 범위만 확인했다. QA-7~8은 실차 평가 전이다.** 앞 단계에서 위험이나 불일치가 발견되면 다음 단계로 진행하지 않는다. 단락·단선·저전압 모의 시험은 차량에서 분리한 전류 제한 벤치에서 수행한다.
+**QA-1 독립 검사 통과, 새 배치의 KiCad ERC·DRC 재검사 대기. QA-2~6은 문서·정적 계산 범위만 확인했다. QA-7~8은 실차 평가 전이다.** 앞 단계에서 위험이나 불일치가 발견되면 다음 단계로 진행하지 않는다. 단락·단선·저전압 모의 시험은 차량에서 분리한 전류 제한 벤치에서 수행한다.
 
 ### A. 제작 전
 
@@ -125,7 +142,7 @@ flowchart LR
 | QA-1 | KiCad 10에서 저장소 루트의 `python3 qa/kicad.py` 실행. 회로도·PCB 핀과 동박 연결 대조 | ERC·DRC·미연결·회로도 불일치 각 0건. 20개 연결망과 미사용 4핀 일치 |
 | QA-2 | 국내 차량별 정비자료와 Rev.2 실물을 무전원 전수 대조. 커넥터 키, 홀, 압착 단자, 정격, 트레이·잠금부 및 고정 방식 확인 | 전 핀 일치. J3 분기·피복 손상 보호와 단일 공급원·퓨즈·전선 정격 확정. 미확정 시 발주 보류 |
 
-기존 KiCad 검사 기록은 QA-1 기준을 충족했다. 별도 파일 대조에서 55핀, 동박 87구간의 연결을 확인했다. 계산상 최소 이격은 0.20 mm다. CAN 쌍의 PCB 경로 길이 차이는 최대 0.59 mm다. 제조 공차, 임피던스와 절연 내량은 별도 확인한다.
+기존 KiCad 검사 기록은 축소 전 보드에 해당한다. 축소 후 독립 파일 대조에서 55핀, 동박 88구간의 연결을 확인했다. 계산상 최소 이격은 0.20 mm다. CAN 쌍의 PCB 경로 길이 차이는 최대 0.59 mm다. 제조 공차, 임피던스와 절연 내량은 별도 확인한다.
 
 ### B. 시제품 벤치 시험
 
@@ -181,6 +198,6 @@ flowchart LR
 - Ford 2025 Explorer Workshop Manual, 414-01 Battery Drain Check PDF 10000–10002쪽. 전방·후방 진단 12238–12240, 12353–12355쪽. 커넥터 18316, 18828–18829, 18873쪽. 국내 차량의 해당 차대번호 자료와 대조가 남아 있다.
 - [Q4 하네스 원본](https://github.com/commaai/hardware/blob/fd24089b22c1539277e11d4891be604fec96e683/harness/v3/Ford_Q4_Harness.pdf) · [Harness Box v3 원본](https://github.com/commaai/hardware/blob/fd24089b22c1539277e11d4891be604fec96e683/harness/v3/Harness_Box.pdf) · [comma power](https://comma.ai/support/comma-power)
 - BluePilot [종료 조건](https://github.com/BluePilotDev/bluepilot/blob/eec325dbc0e3604a4923d156ba353446d41dcacc/openpilot/system/hardware/power_monitoring.py#L107-L133) · [시동 판정](https://github.com/BluePilotDev/bluepilot/blob/eec325dbc0e3604a4923d156ba353446d41dcacc/openpilot/system/hardware/hardwared.py#L277) · [시간 기본값](https://github.com/BluePilotDev/bluepilot/blob/eec325dbc0e3604a4923d156ba353446d41dcacc/openpilot/common/params_keys.h#L183)
-- [B2 회로도](hardware/B2/Q4B.pdf) · [PCB](hardware/B2/Q4B.kicad_pcb) · [부품표](hardware/B2/BOM.csv) · [기구 치수](docs/assembly.md) · [검사 기록](qa/baseline/Validation.txt) · [시험 절차와 부품 사양서](docs/ordering.md)
+- [B2 회로도](hardware/B2/Q4B.pdf) · [PCB](hardware/B2/Q4B.kicad_pcb) · [부품표](hardware/B2/BOM.csv) · [기구 치수](docs/assembly.md) · [축소 전 검사 기록](qa/baseline/Validation.txt) · [시험 절차와 부품 사양서](docs/ordering.md)
 
 ![일자형 어댑터 배치](docs/images/B2_inline.png)

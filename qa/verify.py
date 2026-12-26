@@ -9,6 +9,7 @@ from pathlib import Path
 
 import sexpdata
 from shapely.geometry import LineString, Point, box
+from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parents[1]
 BOARD = ROOT / "hardware/B2"
@@ -108,6 +109,13 @@ def check_board(board, expected, values):
         line = LineString([field(track, key)[1:] for key in ("start", "end")])
         lengths[net] += line.length
         copper.append((net, field(track, "layer")[1], line.buffer(field(track, "width")[1] / 2)))
+    # Compact layout datum is fixed by the right-angle connector and tray.
+    outline = box(82, 60, 116, 102)
+    edges = [LineString([field(edge, key)[1:] for key in ("start", "end")])
+             for edge in children(board, "gr_line") if field(edge, "layer")[1] == "Edge.Cuts"]
+    require(len(edges) == 4 and outline.boundary.equals(unary_union(edges)), "B2C outline")
+    inner = outline.buffer(-0.5)
+    require(all(inner.covers(shape) for _, _, shape in copper), "Copper near board edge")
     adjacent = defaultdict(set)
     nets = defaultdict(set)
     clearance = float("inf")

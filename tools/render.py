@@ -30,7 +30,7 @@ def path(pts,rad,ma):
  s=a.splines.new('BEZIER');s.bezier_points.add(len(pts)-1)
  for p,v in zip(s.bezier_points,pts):p.co=pos(*v);p.handle_left_type='AUTO';p.handle_right_type='AUTO'
  o=b.data.objects.new('lead',a);sc.collection.objects.link(o);o.data.materials.append(ma)
-def label(x,y,z,s,size,ma=ink,rot=-90):
+def label(x,y,z,s,size,ma=ink,rot=90):
  a=b.data.curves.new('ink','FONT');a.body=s;a.align_x='CENTER';a.align_y='CENTER';a.size=size;a.extrude=.004
  o=b.data.objects.new('mark',a);sc.collection.objects.link(o);o.data.materials.append(ma);o.location=pos(x,y,z);o.rotation_euler.z=radians(rot)
 def tray(p):
@@ -39,7 +39,8 @@ def tray(p):
  for f in o.data.polygons:f.flip()
  finish(o,base,.18)
 tray('base')
-box(18,27,.8,36,54,1.6,edge,.13);box(18,27,1.575,35.95,53.95,.075,green,.02)
+tray_object=b.context.object
+box(19,21,.8,34,42,1.6,edge,.13);box(19,21,1.575,33.95,41.95,.075,green,.02)
 for t in pcb.split('\n\t(segment')[1:]:
  if '(layer "F.Cu")' not in t[:150]:continue
  x,y,u,v,w=map(float,re.findall(r'[-\d.]+',t[:t.index('(layer')]))
@@ -58,6 +59,7 @@ for t in pcb.split('\n\t(footprint ')[1:]:
   if 'thru_hole' in p[:40]:
    dot(u,v,1.655,w/2,gold);dot(u,v,1.76,w*.39,metal,.22);dot(u,v,-.28,.42,metal,.56)
   else:box(u,v,1.68,w,h,.11,gold);box(u,v,1.79,w*.88,h*.92,.18,metal)
+bare_parts=list(sc.objects)
 for ref,p in pl.items():
  if ref.startswith('J'):continue
  x=sum(a[0] for a in p.values())/len(p);y=sum(a[1] for a in p.values())/len(p)
@@ -86,32 +88,46 @@ for i,(x,y) in pl['J1'].items():
  z=6.8 if i%2 else 4.8
  box(x,(y+1.6)/2,z,.48,y-1.6,.48,metal);box(x,y,(z+1.7)/2,.48,.48,z-1.3,metal)
 # female crimp housing
-box(18,82.5,1.5,20,9,8.2,body,.18)
+box(18,70.5,1.5,20,9,8.2,body,.18)
 for x in range(9,28,2):
  for z in [.5,2.5]:
-  box(x,87.07,z,1.45,.21,1.44,dark);box(x,87.24,z,.85,.06,.8,metal);box(x,87.28,z,.52,.04,.51,black)
-for x in range(8,29,2):box(x,88,1.5,.42,2.1,7.85,body)
-for z in [-1.2,1.5,4.2]:box(18,88,z,20,2.1,.44 if z==1.5 else 2.4,body)
-for x in [15,21]:box(x,82,6.23,1.05,7,1.65,body)
-box(18,81,6.84,7.1,9,.8,body);box(18,83,7.55,5.9,1.7,.88,body)
+  box(x,75.07,z,1.45,.21,1.44,dark);box(x,75.24,z,.85,.06,.8,metal);box(x,75.28,z,.52,.04,.51,black)
+for x in range(8,29,2):box(x,76,1.5,.42,2.1,7.85,body)
+for z in [-1.2,1.5,4.2]:box(18,76,z,20,2.1,.44 if z==1.5 else 2.4,body)
+for x in [15,21]:box(x,70,6.23,1.05,7,1.65,body)
+box(18,69,6.84,7.1,9,.8,body);box(18,71,7.55,5.9,1.7,.88,body)
 cols={1:0,17:0,2:1,14:1,4:2,6:3,7:4,8:5,9:5,11:4,10:6,13:7,15:7,16:2,18:3}
 for i,(x,y) in pl['J2'].items():
  u=26-2*((i-1)//2);z=2.55 if i%2 else .4
  mid=3.2+((i*7)%11)*.4
- path([(x,y,1.75),(x,y,3.2),(x,55,mid),(u*.52+x*.48,65,mid-.4),(u,74,z),(u,78.5,z)],.54,wire[cols[i]])
+ path([(x,y,1.75),(x,y,3.2),(x,43,mid),(u*.52+x*.48,53,mid-.4),(u,62,z),(u,66.5,z)],.54,wire[cols[i]])
 path([(32.8,12,1.7),(32.8,12,3.7),(32.8,8,4.5),(32.8,-7,4.3),(35,-16,3.6)],.69,wire[8])
 box(18,37,-4.6,600,600,1,paper,0)
 def focus(o,p):o.rotation_euler=(Vector(p)-o.location).to_track_quat('-Z','Y').to_euler()
 for xyz,pow,size in [((-25,-50,97),130000,85),((60,44,65),85000,55),((-80,24,29),46000,45)]:
  b.ops.object.light_add(type='AREA',location=xyz);a=b.context.object;a.data.energy=pow;a.data.shape='DISK';a.data.size=size;focus(a,(0,0,0))
 sc.world=b.data.worlds.new('studio');sc.world.color=(.45,.5,.58)
-sc.render.engine='CYCLES';sc.cycles.samples=16;sc.cycles.use_denoising=False
+sc.render.engine='CYCLES';sc.cycles.samples=10;sc.cycles.use_denoising=True
 sc.render.resolution_x=1600;sc.render.resolution_y=950;sc.render.resolution_percentage=100
 sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast'
-b.ops.object.camera_add();cam=b.context.object;sc.camera=cam;cam.data.type='ORTHO';cam.data.ortho_scale=127
+b.ops.object.camera_add();cam=b.context.object;sc.camera=cam;cam.data.type='ORTHO';cam.data.ortho_scale=115
 def render(n,xyz):
- cam.location=xyz;focus(cam,(-5,0,3));sc.render.filepath=os.getcwd()+'/'+n+'.png';b.ops.render.render(write_still=True)
+ cam.location=xyz;focus(cam,(-11,0,3));sc.render.filepath=os.getcwd()+'/'+n+('.png' if n=='B2_inline' else '.jpg');b.ops.render.render(write_still=True)
+for obj in sc.objects:
+ if obj.type not in ('CAMERA','LIGHT') and obj.data.materials and obj.data.materials[0]!=paper:
+  obj.hide_render=obj not in bare_parts or obj==tray_object
+cam.location=(-23,1,120)
+cam.rotation_euler=(0,0,radians(90))
+cam.data.ortho_scale=83
+sc.render.filepath=os.getcwd()+'/PCB.png'
+b.ops.render.render(write_still=True)
+for obj in sc.objects:obj.hide_render=False
+cam.data.ortho_scale=115
+render('B2_inline',(-11,-0.01,165))
+sc.render.image_settings.file_format='JPEG'
+sc.render.image_settings.quality=94
+sc.render.use_file_extension=False
 render('B2_open',(-48,-121,150))
 tray('cover')
-box(18,39,3.7,40.64,47.9,16.6,rub,.65)
+box(19,33,3.7,38.64,35.9,16.6,rub,.65)
 render('B2_sleeve',(48,-121,117))
