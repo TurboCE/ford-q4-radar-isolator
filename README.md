@@ -1,8 +1,36 @@
-# Ford Q4 radar isolator · B2
+# Ford Q4 레이더 절연 인터포저
 
-2025 Explorer ST-Line TRON용 벤치 평가 설계. 차량 장착 및 제작 승인 전이다. 이전 초안의 P13 IGN 지시, 입력 리턴 표기, BOM과 주문 지침은 폐기한다. docs/schematic.png 등 과거 그림은 B2 제작 근거로 사용하지 않는다.
+2025 Ford Explorer ST-Line · Q4 하네스 · Harness Box v3 · comma four
 
-[설계 설명](hardware/B2/README_KO.md) · [회로도](hardware/B2/Q4B.pdf) · [핀맵](docs/pinout.md) · [검증 결과](hardware/B2/Validation.txt) · [B1 보존본](hardware/B1)
+**설계 기준은 main의 B2 일자형 보드 한 가지다.** 현재는 벤치 평가 단계다. 포드 정비지침과 국내 차량의 배선 일치 여부, 실물 전기 특성, 장기 주차 후 시동 여유는 검증 전이다.
+
+## 설계 원칙
+
+1. **단순하게 구성한다.** 포토커플러와 MOSFET으로 IGN 신호만 전달한다. MCU, 펌웨어, 릴레이, 타이머를 추가하지 않는다.
+2. **순정 회로와 진단 기능을 보존한다.** 레이더에서 콤마 구동 전류를 가져오지 않는다. 전방과 후방 레이더 리턴을 서로 연결하거나 차체 접지에 묶지 않는다. 차량별 정비지침과 실제 하네스 결선이 일치해야 한다.
+3. **주차 후 시동 여유를 지킨다.** 보드 단독 OFF 전류 목표는 10 µA 이하다. 콤마와 하네스 박스를 포함한 전체 차량의 절전 진입, 재기동, 누적 소비량을 순정 상태와 비교한다. 주차 기간과 배터리 여유가 확인되지 않으면 상시 연결을 승인하지 않는다.
+
+## 연결 구조
+
+```text
+순정 차량 배선 ── Q4 Y 하네스 ── IPMA
+                    │ 18핀
+                    J1
+후방 우측 RMF17 ─ J3 B2
+                    J2
+                    │ 18핀
+단일 상시전원 ── 4핀 Harness Box v3 ── OBD-C ── comma four
+```
+
+**J3는 후방 우측 레이더 리턴 감지 전용이다.** J3에 12 V나 차체 접지를 연결하지 않는다. P13은 CAN2_L이다. 구형 도면의 J3 전원 입력과 P13 IGN 지시는 폐기했다. J3에 필요한 무절단 분기와 단락 보호는 설계가 남아 있다.
+
+IGN이 꺼져도 Box와 콤마에 전원이 남는다. B2에는 배터리 저전압 차단 기능이 없다. [주차 전류 판정 기준](docs/parking.md)과 [실물 검증 절차](docs/ordering.md)를 모두 확인한다.
+
+## 설계 자료
+
+[핀맵](docs/pinout.md) · [회로도](hardware/B2/Q4B.pdf) · [부품표](hardware/B2/BOM.csv) · [전기·기구 설계](hardware/B2/README_KO.md) · [기존 검사 기록](hardware/B2/Validation.txt)
+
+KiCad 10에서 `hardware/B2/Q4B.kicad_pro`를 연다. 저장소 루트에서 `python3 hardware/B2/verify.py`를 실행하면 ERC, DRC, 회로도와 PCB 일치 여부, 핀 연결을 검사한다. 이 검사는 실차의 통신이나 방전 위험을 평가하지 않는다.
 
 ## B2 조립 예상도
 
@@ -14,12 +42,3 @@ PCB 패드 및 트레이 형상은 설계 파일을 기준으로 했다. 커넥�
 
 ![일자형 어댑터 배치](hardware/B2/B2_inline.png)
 ![절연 신호 경로](hardware/B2/Ford_Q4_B2.png)
-
-## 전원 정책
-
-- Comma 4 전원은 Box 4핀 단일 상시전원에서 유지한다. IGN만 레이더 전압에 따라 바뀐다. MCU, 별도 펌웨어, 릴레이 및 타이머가 없다. 포토커플러와 P채널 MOSFET이 있는 전자회로다.
-- J3는 후방 우측 리턴 감지선이다. VIN, 섀시와 전방 CCM 리턴 모두 연결 금지. 정품 18핀 밖의 별도 분기가 필요하다.
-- 레이더 OFF 시 R3, R4의 정적 분압 경로가 끊어진다. B1과 같은 회로이며 B1 대비 암전류 감소를 실측하지 않았다. 전체 차량 방전 방지 기능이나 배터리 차단기는 없다.
-- [주차 시 전류 검사](docs/parking.md) 및 CASE/전원 시험을 마칠 때까지 실차 사용을 보류한다.
-
-KiCad 10에서 hardware/B2/Q4B.kicad_pro를 열고 python hardware/B2/verify.py 로 회귀 검사를 실행한다. B1, B2는 각 디렉터리의 라이브러리를 함께 사용한다.
