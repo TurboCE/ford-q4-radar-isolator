@@ -3,7 +3,7 @@ from mathutils import Vector
 from math import radians
 b.ops.wm.read_factory_settings(use_empty=True)
 sc=b.context.scene
-root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/'
+root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/hardware/B2/'
 pcb=open(root+'Q4B.kicad_pcb').read()
 def mat(name,c,r=.38,m=0):
  a=b.data.materials.new(name);a.use_nodes=True;bs=a.node_tree.nodes.get('Principled BSDF')

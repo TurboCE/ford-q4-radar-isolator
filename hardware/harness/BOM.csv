@@ -1,0 +1,10 @@
+Ref,Qty,Specification,Acceptance
+H1A,1,DJ614-0.64*0.6A per comma Q4 drawing,TO CAR cavity 2 only; confirm exact terminal and 26 AWG crimp data
+H1B,1,TE 1924955-5 per comma Q4 drawing,TO MODULE cavity 2 only; verify keying and insulation OD 0.85-1.05 mm
+H1,1,Replacement Q4 PT4 continuous 26 AWG lead per comma drawing,Preserve the removed lead; match original routing and verify current and insulation ratings
+R6,1,PR02000208200JA100 820 ohm 5% 2W axial,Branch root only; derating and encapsulation review required
+S1,1,Sealed insulated split and two strain reliefs,Continuous PT4 main conductor; no exposed joint or lead
+W3,1,Insulated automotive sense lead 0.35 mm2 after R6,Confirm finished strand bundle fits J3 and anchor independently
+J2T,15,Molex 501648-1000 with 26 AWG leads,Verify crimp and 501646-1800 latch; no double termination
+PWR,1,comma power v3,Single protected OEM assembly to Box 4-pin port; no other feed
+DATA,1,4 m OBD-C compatible cable,Confirm all required pairs and SBU lines under load
